@@ -19,8 +19,8 @@ so that a compat-only bump can be told apart from a rename or a change in result
   package calls neither. The floor 0.11.1 is the release that exports `TanhActivation`, which this
   package imports, so the Aqua test no longer lists it among the non-public names this package
   reaches. An environment that holds a 0.10 release of either package cannot install this release.
-  The test, docs and scripts environments resolve with GeometricMachineLearning from its release
-  0.10.2 on, the first that admits AbstractNeuralNetworks 0.11; their bound `"0.10"` admits it.
+  The test, docs and scripts environments take GeometricMachineLearning 0.10.2 (`[compat]`
+  `"0.10.2"`, from `"0.10"`), the first release that admits AbstractNeuralNetworks 0.11.
 
 
 ## [0.3.0] — 2026-11-24

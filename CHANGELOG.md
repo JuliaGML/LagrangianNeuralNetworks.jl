@@ -17,7 +17,9 @@ so that a compat-only bump can be told apart from a rename or a change in result
   AVX-512, with no error, and HamiltonianNeuralNetworks raises its floor for that reason. This
   package compiles its input gradient and Hessian, in `LagrangianDerivatives`, with the same
   `build_nn_function`, but no test of its own is known to fail on Julia 1.12; it moves with
-  HamiltonianNeuralNetworks.
+  HamiltonianNeuralNetworks. The test environment takes Zygote 0.7.7 (`[compat]` `"0.7.7"`, from
+  `"0.7.5"`): 0.7.5 and 0.7.6 import `typesof` from `InteractiveUtils`, which Julia 1.13 no longer
+  provides, and fail to precompile.
 
 * **AbstractNeuralNetworks 0.11.1 and SymbolicNeuralNetworks 0.11 are required** (`[compat]`
   `"0.11.1"` and `"0.11"`, from `"0.10"` for both). The two bounds move together, because

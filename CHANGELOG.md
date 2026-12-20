@@ -7,6 +7,22 @@ This package is pre-1.0, so *every* minor release is potentially breaking in the
 so that a compat-only bump can be told apart from a rename or a change in results.
 
 
+## [Unreleased] — targeting 0.4.0
+
+### Breaking Changes
+
+* **AbstractNeuralNetworks 0.11.1 and SymbolicNeuralNetworks 0.11 are required** (`[compat]`
+  `"0.11.1"` and `"0.11"`, from `"0.10"` for both). The two bounds move together, because
+  SymbolicNeuralNetworks 0.11 requires AbstractNeuralNetworks 0.11. A compat-only change: no source
+  line changes. The breaking change of 0.11 moves the methods `input_dimension(::Chain)` and
+  `output_dimension(::Chain)` from SymbolicNeuralNetworks to AbstractNeuralNetworks, and this
+  package calls neither. The floor 0.11.1 is the release that exports `TanhActivation`, which this
+  package imports, so the Aqua test no longer lists it among the non-public names this package
+  reaches. An environment that holds a 0.10 release of either package cannot install this release.
+  The test, docs and scripts environments take GeometricMachineLearning 0.10.2 (`[compat]`
+  `"0.10.2"`, from `"0.10"`), the first release that admits AbstractNeuralNetworks 0.11.
+
+
 ## [0.3.0] — 2026-11-24
 
 ### Breaking Changes

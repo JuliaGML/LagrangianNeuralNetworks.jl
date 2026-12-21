@@ -7,6 +7,17 @@ This package is pre-1.0, so *every* minor release is potentially breaking in the
 so that a compat-only bump can be told apart from a rename or a change in results.
 
 
+## [Unreleased] — targeting 0.4.1
+
+### Tests
+
+* **ExplicitImports runs in `test/quality/explicit_imports.jl`**, split out of
+  `test/quality/aqua.jl` and listed in the `core` test group. The file calls
+  `test_explicit_imports` with `all_explicit_imports_are_public` and
+  `all_qualified_accesses_are_public` enabled through named `ignore` tuples rather than
+  standalone `check_*` calls.
+
+
 ## [0.4.0] — 2026-12-20
 
 ### Breaking Changes

@@ -42,7 +42,7 @@ function lagrangian_acceleration(arch::LagrangianArchitecture)
     n = dim(arch) ÷ 2
 
     function (input, ps)
-        input_matrix = reshape(input, 2n, :)
+        input_matrix = _input_matrix(D, input)
         batch_size = size(input_matrix, 2)
         g = input_gradient(D, input_matrix, ps)
         H = input_hessian(D, input_matrix, ps)
@@ -100,10 +100,11 @@ loss(ps, input, output) # equivalent to the above
 """
 struct LNNLoss{FT} <: NetworkLoss
     acceleration::FT
-end
 
-function LNNLoss(arch::LagrangianArchitecture)
-    LNNLoss(lagrangian_acceleration(arch))
+    function LNNLoss(arch::LagrangianArchitecture)
+        f = lagrangian_acceleration(arch)
+        new{typeof(f)}(f)
+    end
 end
 
 AbstractNeuralNetworks.NetworkLoss(arch::LagrangianArchitecture) = LNNLoss(arch)

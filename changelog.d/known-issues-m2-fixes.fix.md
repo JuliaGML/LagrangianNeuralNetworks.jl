@@ -1,0 +1,2 @@
+- **Validate input row counts in `lagrangian_acceleration`.** `_input_matrix` checks input shapes so `LNNLoss` throws `DimensionMismatch` on wrong shapes (K7).
+- **Restrict `LNNLoss` construction to `LagrangianArchitecture`.** An inner constructor enforces the architecture constraint, matching the other network losses (K11).

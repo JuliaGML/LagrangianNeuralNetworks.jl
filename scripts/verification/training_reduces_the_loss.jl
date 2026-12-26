@@ -7,7 +7,7 @@
 # `Batch(10)` for 20 epochs. The network is
 # `LagrangianNeuralNetwork(2; width = 4, nhidden = 1, activation = softplus)`, and the optimiser is
 # Adam with its default step size. Each seed sets the global random number generator before the
-# network is drawn. The script checks no training with `LNNLoss`; K10 in KNOWN_ISSUES.md says why.
+# network is drawn. The script checks no training with `LNNLoss`; issue #28 says why.
 #
 # The script prints one line per precision and seed, and exits 1 when the loss after the training
 # is below the loss before it on fewer than 14 of the 16 seeds in a precision. Under LNN_SMOKE it

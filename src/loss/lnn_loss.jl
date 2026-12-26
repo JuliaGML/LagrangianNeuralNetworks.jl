@@ -35,14 +35,18 @@ The gradient and the Hessian of the network with respect to its input come from
 [`LagrangianDerivatives`](@ref), compiled once when `lagrangian_acceleration` is called. Trailing
 input dimensions beyond the first are flattened on the way in and restored on the way out, so an
 input of size ``(2n, s, B)``, which is what [`Batch`](@extref ReducedComplexityModeling.Batch)
-hands the loss, yields an acceleration of size ``(n, s, B)``.
+hands the loss, yields an acceleration of size ``(n, s, B)``. An odd input dimension `dim(arch)`
+throws an `ArgumentError`, before anything is compiled. Evaluating the returned function on an
+input whose first dimension is not ``2n`` throws a `DimensionMismatch`.
 """
 function lagrangian_acceleration(arch::LagrangianArchitecture)
+    iseven(dim(arch)) ||
+        throw(ArgumentError("lagrangian_acceleration: the architecture takes $(dim(arch)) inputs, and the input [q; q̇] has an even number of rows"))
     D = LagrangianDerivatives(arch)
     n = dim(arch) ÷ 2
 
     function (input, ps)
-        input_matrix = reshape(input, 2n, :)
+        input_matrix = _input_matrix(D, input)
         batch_size = size(input_matrix, 2)
         g = input_gradient(D, input_matrix, ps)
         H = input_hessian(D, input_matrix, ps)
@@ -91,19 +95,24 @@ This can be called with a [`LagrangianArchitecture`](@ref) as its only argument:
 LNNLoss(arch)
 ```
 
+An odd input dimension `dim(arch)` throws an `ArgumentError`, before anything is compiled.
+
 # Functor
 
 ```julia
 loss(model, ps, input, output)
 loss(ps, input, output) # equivalent to the above
 ```
+
+An `input` whose first dimension is not ``2n`` throws a `DimensionMismatch`.
 """
 struct LNNLoss{FT} <: NetworkLoss
     acceleration::FT
-end
 
-function LNNLoss(arch::LagrangianArchitecture)
-    LNNLoss(lagrangian_acceleration(arch))
+    function LNNLoss(arch::LagrangianArchitecture)
+        f = lagrangian_acceleration(arch)
+        new{typeof(f)}(f)
+    end
 end
 
 AbstractNeuralNetworks.NetworkLoss(arch::LagrangianArchitecture) = LNNLoss(arch)

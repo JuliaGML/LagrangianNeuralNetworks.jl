@@ -1,5 +1,5 @@
 using LagrangianNeuralNetworks
-using LagrangianNeuralNetworks: _euler_lagrange_acceleration
+using LagrangianNeuralNetworks: _euler_lagrange_acceleration, lagrangian_acceleration
 using GeometricMachineLearning: CPU
 using AbstractNeuralNetworks: NeuralNetwork, params
 using Test
@@ -39,12 +39,26 @@ end
     Random.seed!(23)
     arch = LagrangianNeuralNetwork(2; width = 4, nhidden = 1)
     loss = LNNLoss(arch)
+    reg_loss = RegularisedLoss(loss, 1 => VelocityHessianRegulariser(arch))
     for T in REAL_ELTYPES
         ps = params(NeuralNetwork(arch, CPU(), T))
         @test_throws r"^DimensionMismatch: the input has 3 rows, and the network takes 2" loss(
             ps, ones(T, 3, 4), ones(T, 1, 4))
         @test_throws r"^DimensionMismatch: the input has 3 rows, and the network takes 2" loss(
             ps, ones(T, 3), ones(T, 1))
+        @test_throws r"^DimensionMismatch: the input has 3 rows, and the network takes 2" loss(
+            ps, ones(T, 3, 2, 4), ones(T, 1, 2, 4))
+        @test_throws r"^DimensionMismatch: the input has 3 rows, and the network takes 2" reg_loss(
+            ps, ones(T, 3, 4), ones(T, 1, 4))
+    end
+end
+
+@testset "LNNLoss rejects an odd input dimension" begin
+    for d in (1, 3)
+        arch = LagrangianNeuralNetwork(d; width = 4, nhidden = 1)
+        msg = Regex("^ArgumentError: lagrangian_acceleration: the architecture takes $d inputs, and the input \\[q; q̇\\] has an even number of rows")
+        @test_throws msg lagrangian_acceleration(arch)
+        @test_throws msg LNNLoss(arch)
     end
 end
 
@@ -52,4 +66,5 @@ end
     @test_throws r"^MethodError: no method matching (?:LagrangianNeuralNetworks\.)?LNNLoss" LNNLoss(DiscreteLagrangianNetwork(
         1; width = 4))
     @test_throws r"^MethodError: no method matching (?:LagrangianNeuralNetworks\.)?LNNLoss" LNNLoss(identity)
+    @test_throws r"^MethodError: no method matching (?:LagrangianNeuralNetworks\.)?LNNLoss" LNNLoss{typeof(identity)}(identity)
 end

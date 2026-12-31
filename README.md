@@ -56,8 +56,29 @@ trains four models of the oscillator, two on accelerations and two on positions 
 them through measures that do not depend on which of the many equivalent Lagrangians a network
 learns. The
 [architecture page](https://juliagml.github.io/LagrangianNeuralNetworks.jl/dev/architectures/lagrangian_neural_network/)
-describes each method with its source. `scripts/reproduction/lnn_pendulum.jl` trains the network
-on the pendulum.
+describes each method with its source. `scripts/reproduction/lnn_pendulum.jl` trains the network on the pendulum.
+
+### Visual example: Learned Lagrangian and variational rollout
+
+Training `LagrangianNeuralNetwork` with `LNNLoss` on the nonlinear pendulum recovers a smooth
+Lagrangian whose learned energy contours $E_\theta(q, \dot{q})$ match the pendulum phase portrait
+($\approx 3.3\%$ relative acceleration error). Discretising the learned network with
+`DiscreteLagrangian(nn, Δt)` and rolling it out via `variational_rollout` preserves the learned
+energy with zero secular drift:
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="https://juliagni.github.io/GeometricFigures.jl/animations/lnn/lnn_pendulum_dark.webp">
+  <source media="(prefers-color-scheme: light)" srcset="https://juliagni.github.io/GeometricFigures.jl/animations/lnn/lnn_pendulum_light.webp">
+  <img alt="Lagrangian Neural Network trained with LNNLoss on the nonlinear pendulum and rolled out with DiscreteLagrangian and variational_rollout: learned energy level sets match the exact phase portrait and energy stays bounded without secular drift." src="https://juliagni.github.io/GeometricFigures.jl/animations/lnn/lnn_pendulum_light.webp" width="100%">
+</picture>
+
+Reproduce this animation from the repository root (requiring `img2webp` on `PATH`, or pass
+`--keyframes-only` for static PNGs):
+
+```sh
+julia --startup-file=no --project=scripts -e 'using Pkg; Pkg.instantiate()'
+julia --startup-file=no --project=scripts scripts/readme_animations.jl --results-dir results
+```
 
 ## Contributing
 

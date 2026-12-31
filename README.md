@@ -5,7 +5,7 @@
 [![License](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE.md)
 [![Build Status](https://github.com/JuliaGML/LagrangianNeuralNetworks.jl/actions/workflows/CI.yml/badge.svg?branch=main)](https://github.com/JuliaGML/LagrangianNeuralNetworks.jl/actions/workflows/CI.yml?query=branch%3Amain)
 
-`LagrangianNeuralNetworks.jl` learns a scalar Lagrangian ``L(q, \dot{q})`` with a neural network
+`LagrangianNeuralNetworks.jl` learns a scalar Lagrangian $L(q, \dot{q})$ with a neural network
 and takes the dynamics from it through the Euler–Lagrange equations. It exports the architectures
 `LagrangianNeuralNetwork` and `DiscreteLagrangianNetwork`, the supertype `LagrangianArchitecture`,
 the default activation `softplus`, the wrapper `NormalisedLagrangian`, which fixes the value and

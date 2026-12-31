@@ -63,7 +63,7 @@ function parse_args(args)
             results_dir = args[i + 1]
             i += 2
         elseif startswith(args[i], "--results-dir=")
-            results_dir = split(args[i], "="; limit = 2)[2]
+            results_dir = String(split(args[i], "="; limit = 2)[2])
             i += 1
         elseif args[i] == "--keyframes-only"
             keyframes_only = true
@@ -359,17 +359,17 @@ function render_lnn(data, th::ThemeSpec, outdir::String; keyframes_only::Bool)
         return out
     end
 
-    frame_dir = mktempdir()
-    frame_paths = String[]
-    for k in 1:n_frames
-        k_obs[] = k
-        fp = joinpath(frame_dir, "frame_$(lpad(k, 4, '0')).png")
-        save(fp, fig; px_per_unit = 1.25)
-        push!(frame_paths, fp)
-    end
     out = joinpath(outdir, "lnn_pendulum_$(th.name).webp")
-    encode_webp(frame_paths, out, 22)
-    rm(frame_dir; recursive = true, force = true)
+    mktempdir() do frame_dir
+        frame_paths = String[]
+        for k in 1:n_frames
+            k_obs[] = k
+            fp = joinpath(frame_dir, "frame_$(lpad(k, 4, '0')).png")
+            save(fp, fig; px_per_unit = 1.25)
+            push!(frame_paths, fp)
+        end
+        encode_webp(frame_paths, out, 22)
+    end
     return out
 end
 

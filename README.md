@@ -58,7 +58,7 @@ learns. The
 [architecture page](https://juliagml.github.io/LagrangianNeuralNetworks.jl/dev/architectures/lagrangian_neural_network/)
 describes each method with its source. `scripts/reproduction/lnn_pendulum.jl` trains the network on the pendulum.
 
-### Visual example: Learned Lagrangian and variational rollout
+## Visual example: Learned Lagrangian and variational rollout
 
 Training `LagrangianNeuralNetwork` with `LNNLoss` on the nonlinear pendulum recovers a smooth
 Lagrangian whose learned energy contours $E_\theta(q, \dot{q})$ match the pendulum phase portrait

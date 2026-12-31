@@ -58,3 +58,7 @@ learns. The
 [architecture page](https://juliagml.github.io/LagrangianNeuralNetworks.jl/dev/architectures/lagrangian_neural_network/)
 describes each method with its source. `scripts/reproduction/lnn_pendulum.jl` trains the network
 on the pendulum.
+
+## Contributing
+
+Contributions are welcome. See [CONTRIBUTING.md](CONTRIBUTING.md) for git-hook setup and checks.

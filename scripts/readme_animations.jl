@@ -55,12 +55,13 @@ const LIGHT_THEME = ThemeSpec(
 )
 
 function parse_args(args)
-    results_dir = nothing
+    results_dir = ""
     keyframes_only = false
     i = 1
     while i <= length(args)
-        if args[i] == "--results-dir" && i < length(args)
-            results_dir = args[i + 1]
+        if args[i] == "--results-dir"
+            i < length(args) || error("Missing value for --results-dir.")
+            results_dir = String(args[i + 1])
             i += 2
         elseif startswith(args[i], "--results-dir=")
             results_dir = String(split(args[i], "="; limit = 2)[2])
@@ -72,8 +73,8 @@ function parse_args(args)
             error("Unknown argument: $(args[i])")
         end
     end
-    results_dir === nothing &&
-        error("Pass --results-dir <dir> to specify the output directory.")
+    isempty(results_dir) &&
+        error("Pass --results-dir <dir> to specify a non-empty output directory.")
     return (; results_dir, keyframes_only)
 end
 
@@ -169,51 +170,50 @@ function rk4_pendulum(q0, q̇0, Δt, nsteps)
 end
 
 function compute_lnn_data()
-    Random.seed!(2026)
-
     # 13x13 grid of (q, q̇) in [-1.5, 1.5]^2 with exact pendulum acceleration q̈ = -sin(q)
     grid = range(-1.5, 1.5; length = 13)
     input = reduce(hcat, [[q, q̇] for q in grid for q̇ in grid])
     output = -sin.(input[1:1, :])
 
-    # Compact network compiles symbolic Euler-Lagrange pullback quickly
+    # Compact network compiles symbolic Euler-Lagrange pullback quickly. Build the symbolic
+    # loss before seeding so symbolic construction cannot shift the training RNG stream.
     arch = LagrangianNeuralNetwork(2; width = 4, nhidden = 1)
+    loss = LNNLoss(arch)
+
+    Random.seed!(42)
     nn = NeuralNetwork(arch, CPU(), Float64)
     dl = DataLoader(input, output; suppress_info = true)
     opt = TrainingOptimizer(nn.params; algorithm = Adam(), linesearch = 1.5e-2)
     nepochs = 280
     loss_hist = train!(
-        nn, opt, dl, Batch(16), nepochs; loss = LNNLoss(arch), show_progress = false)
+        nn, opt, dl, Batch(16), nepochs; loss = loss, show_progress = false)
 
     rel_acc_err = acceleration_error(nn, input, output)
 
     # Variational midpoint rollout of the learned Lagrangian
     Δt = 0.08
     nsteps = 300
-    ts = collect(0:nsteps) .* Δt
+    t_end = nsteps * Δt
+    ts = ((1:nsteps) .- 0.5) .* Δt
     q_true, q̇_true = rk4_pendulum(1.15, 0.0, Δt, nsteps)
 
     dlag = DiscreteLagrangian(nn, Δt)
     Q_roll = variational_rollout(dlag, [q_true[1]], [q_true[2]], nsteps)
-    q_lnn = vec(Q_roll)
-    # Centered finite-difference velocity from variational rollout positions
-    q̇_lnn = similar(q_lnn)
-    q̇_lnn[1] = (q_lnn[2] - q_lnn[1]) / Δt
-    for k in 2:nsteps
-        q̇_lnn[k] = (q_lnn[k + 1] - q_lnn[k - 1]) / (2Δt)
-    end
-    q̇_lnn[end] = (q_lnn[end] - q_lnn[end - 1]) / Δt
+    q_nodes = vec(Q_roll)
+    # Midpoint states match the midpoint rule used by DiscreteLagrangian(nn, Δt)
+    q_lnn = [0.5 * (q_nodes[k] + q_nodes[k + 1]) for k in 1:nsteps]
+    q̇_lnn = [(q_nodes[k + 1] - q_nodes[k]) / Δt for k in 1:nsteps]
 
     # Gauge-invariant learned energy E_θ(q, q̇) along the rollout
     E_nn = energy(nn)
     E_phys_0 = E_pendulum(q_true[1], q̇_true[1])
     err_phys = [max(abs(E_pendulum(q_lnn[k], q̇_lnn[k]) - E_phys_0) / E_phys_0, 1e-6)
-                for k in 1:(nsteps + 1)]
+                for k in 1:nsteps]
 
-    E_nn_vals = [E_nn([q_lnn[k]], [q̇_lnn[k]]) for k in 1:(nsteps + 1)]
+    E_nn_vals = [E_nn([q_lnn[k]], [q̇_lnn[k]]) for k in 1:nsteps]
     E_nn_scale = max(abs(E_nn_vals[1] - E_nn([0.0], [0.0])), 1e-6)
     err_learned = [max(abs(E_nn_vals[k] - E_nn_vals[1]) / E_nn_scale, 1e-6)
-                   for k in 1:(nsteps + 1)]
+                   for k in 1:nsteps]
 
     # Learned energy contour field (shifted so E_θ(0, 0) = 0)
     qg = collect(range(-1.55, 1.55; length = 55))
@@ -222,7 +222,7 @@ function compute_lnn_data()
     E_grid = [E_nn([q], [q̇]) - E0_nn for q in qg, q̇ in q̇g]
 
     return (;
-        ts, q_true, q̇_true, q_lnn, q̇_lnn,
+        ts, t_end, q_true, q̇_true, q_lnn, q̇_lnn,
         err_phys, err_learned, rel_acc_err,
         loss_hist = collect(Float64, loss_hist),
         qg, q̇g, E_grid, nepochs, Δt
@@ -235,7 +235,7 @@ function render_lnn(data, th::ThemeSpec, outdir::String; keyframes_only::Bool)
     n_frames = length(frame_indices)
 
     k_obs = Observable(1)
-    counter_obs = @lift("t = $(round(data.ts[frame_indices[$k_obs]]; digits = 1)) / $(Int(data.ts[end]))  •  acc err = $(round(100 * data.rel_acc_err; digits = 2))%")
+    counter_obs = @lift("t = $(round(data.ts[frame_indices[$k_obs]]; digits = 1)) / $(round(Int, data.t_end))  •  acc err = $(round(100 * data.rel_acc_err; digits = 2))%")
 
     fig = Figure(size = (960, 490), backgroundcolor = th.bg, figure_padding = (
         18, 22, 16, 16))
@@ -305,9 +305,9 @@ function render_lnn(data, th::ThemeSpec, outdir::String; keyframes_only::Bool)
         yscale = log10
     )
     style_axis!(ax_err, th)
-    xlims!(ax_err, 0.0, data.ts[end])
+    xlims!(ax_err, 0.0, data.t_end)
     emax = max(maximum(data.err_phys), maximum(data.err_learned), 0.05)
-    ylims!(ax_err, 5e-5, 10.0^ceil(log10(emax) + 0.4))
+    ylims!(ax_err, 1e-6, 10.0^ceil(log10(emax) + 0.4))
 
     lines!(
         ax_err,
@@ -375,6 +375,11 @@ end
 
 function main(args = ARGS)
     opts = parse_args(args)
+    if !opts.keyframes_only && !isfile(IMG2WEBP)
+        error(
+            "img2webp not found on PATH (or at $IMG2WEBP); install webp or pass --keyframes-only."
+        )
+    end
     data = compute_lnn_data()
     for th in (DARK_THEME, LIGHT_THEME)
         out = render_lnn(data, th, opts.results_dir; keyframes_only = opts.keyframes_only)
